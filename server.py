@@ -14,7 +14,8 @@ rooms={}
 lock=threading.Lock()
 
 class Room:
-    def __init__(self):
+    def __init__(self, practice=False):
+        self.practice=practice
         self.game=Boat()
         self.tokens=[]
         self.version=0
@@ -65,10 +66,14 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self,data):
         cmd=data.get('cmd')
         code=data.get('room')
-        if cmd=='create':
+        if cmd in ('create','practice'):
             code=secrets.token_hex(3).upper()
             while code in rooms: code=secrets.token_hex(3).upper()
-            rooms[code]=Room()
+            room=Room(practice=(cmd=='practice'))
+            rooms[code]=room
+            if room.practice:
+                room.tokens=[secrets.token_urlsafe(24) for _ in range(4)]
+                return dict(room=code,tokens=room.tokens[:],seat=1)
         require(isinstance(code,str) and code in rooms,'找不到房间，请核对房间码')
         room=rooms[code]
         room.tick()
@@ -87,7 +92,8 @@ class Handler(BaseHTTPRequestHandler):
             if data.get('action')=='restart':
                 require(seat==0 and room.game.phase in ('抵港','流单'),'当前不能重开')
                 room.game=Boat()
-                room.deadline=time.monotonic()+120
+                if not room.practice:
+                    room.deadline=time.monotonic()+120
             else: room.game.act(seat,data)
             room.version+=1
         else: require(cmd=='read','未知操作')

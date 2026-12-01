@@ -56,6 +56,17 @@ class TableTest(unittest.TestCase):
         self.assertEqual(self.do(0,'ship')['payouts'],[800,960,640,0] if cancel else [160,960,1280,0])
         with self.assertRaises(HTTPError):self.do(0,'ship')
 
+    def test_private_practice_table(self):
+        ticket=self.call(None,'practice')
+        self.code=ticket['room']
+        self.tokens=ticket['tokens']
+        self.assertEqual(len(set(self.tokens)),4)
+        with self.assertRaises(HTTPError): self.call(None,'join')
+        self.assertEqual(self.call(1,'read')['hand'],['稽查'])
+        self.teaching(False)
+        self.do(0,'restart')
+        self.teaching(True)
+
     def test_hold_inspection(self):self.teaching(False)
     def test_play_inspection(self):self.teaching(True)
     def test_change_contract(self):
