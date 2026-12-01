@@ -1,5 +1,7 @@
 # Ship My Freight
 
+Convince your firend to load your freight onto the ship, earn more money than everybody else!
+
 四人港口谈判派对游戏，中文名待定。当前浏览器 Demo 实现规则 v0.1.1 的首艘教学船：四个独立座位可以摆箱报价、签约、出牌、挂钩并发船分账。
 
 ## 启动
