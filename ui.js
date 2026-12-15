@@ -1,7 +1,10 @@
 const $=id=>document.getElementById(id);
-const names=['甲','乙','丙','丁'];
-const cargos=['吊车','红箱','白箱','白箱'];
-const help={'独吞':'签约后截走可分配余款','稽查':'移除已打出的独吞','加征关税':'全船本次货款扣 20%'};
+const cargos=['船长','红箱','白箱','白箱'];
+const cards = {
+  '独吞': {art:'take', effect:'拿走未受保护的船款'},
+  '稽查': {art:'inspect', effect:'取消生效中的独吞'},
+  '加征关税': {art:'duty', effect:'全船收入减少 20%'}
+};
 const savedSeat=key=>JSON.parse(sessionStorage.getItem(key)||'null');
 let session=savedSeat('harborPractice') || savedSeat('harborSeat');
 let state=null, key='', busy=false;
@@ -39,11 +42,11 @@ function showWallet(s, preview = {}) {
   const delta = newValue - oldValue;
   const label = paid ? '本船到账' : asking ? '我的要价' :
     s.phase === '谈判' && forecast.length ? '待签分账' : '本船预计';
-  const status = paid ? '已结算' : asking ? '等甲选货' :
+  const status = paid ? '已结算' : asking ? '等船长选货' :
     s.phase === '谈判' ? (forecast.length ? '待签字' : '待选货') :
     s.phase === '封盘' ? '待发船' : '未到账';
 
-  $('walletLabel').textContent = names[seat] + ' · 我的钱包';
+  $('walletName').textContent = s.names[seat] + ' · ';
   $('balance').textContent = gold(payouts[seat] ?? 0);
   $('estimateLabel').textContent = preview.label ?? label;
   $('before').textContent = gold(oldValue);
@@ -99,7 +102,8 @@ async function api(payload,seat=session?.seat){
   const result=await response.json();if(!response.ok)throw Error(result.error);return result
 }
 async function enter(cmd){if(busy)return;busy=true;try{
-  session=await api({cmd,room:$('code').value.trim().toUpperCase()});if(cmd==='practice')savePracticeSeat(session.seat);
+  session=await api({cmd,room:$('code').value.trim().toUpperCase(),name:$('playerName').value.trim()});
+  if(cmd==='practice')savePracticeSeat(session.seat);
   else sessionStorage.setItem('harborSeat',JSON.stringify(session));
   key='';$('error').textContent='';
 } catch(e){$('error').textContent=e.message} finally{busy=false} await read()}
@@ -137,18 +141,19 @@ async function act(action,args={}){
   catch(e){$('error').textContent=e.message}finally{busy=false}
 }
 function update(s){
+  const {names} = s;
   state=s;$('desk').hidden=false;$('lobby').hidden=true;
   $('title').textContent=s.players<4?'等待朋友进港':s.phase+' · 教学船';
   const practice=Boolean(session.tokens);
   $('roles').hidden=!practice;$('practice').hidden=practice;$('back').hidden=!practice;
-  $('identity').textContent=(practice?'单人试演':'房间 '+session.room)+'　你是'+names[s.seat]+' · '+(s.seat===0?'吊车员':'货主');
+  $('identity').textContent=(practice?'单人试演':'房间 '+session.room)+'　你是 '+names[s.seat]+' · '+(s.seat===0?'船长':'货主');
   const waiting=s.players<4,ended=['抵港','流单'].includes(s.phase);
-  const hints={'谈判':practice?'谈判不限时':'剩余 '+s.seconds+' 秒','混战':'轮到'+names[s.turn]+' · 连过 '+s.passes+' / '+(s.acted?3:4),'封盘':'等甲发船','抵港':'货款已到账','流单':'谈判超时，全员 0 金'};
+  const hints={'谈判':practice?'谈判不限时':'剩余 '+s.seconds+' 秒','混战':'轮到 '+names[s.turn]+' · 连过 '+s.passes+' / '+(s.acted?3:4),'封盘':'等船长 '+names[0]+' 发船','抵港':'货款已到账','流单':'谈判超时，全员 0 金'};
   $('hint').textContent=waiting?'已入座 '+s.players+' / 4 人':hints[s.phase];
   const nextKey=s.version+'-'+s.players+'-'+s.seat;if(nextKey===key)return;key=nextKey;
   if(practice){
     $('roleButtons').replaceChildren(...names.map((name,i)=>{
-      const b=btn(name+' · '+(i===0?'吊车员':'货主'),()=>switchSeat(i));
+      const b=btn(name+' · '+(i===0?'船长':'货主'),()=>switchSeat(i));
       b.setAttribute('aria-pressed',String(i===s.seat));return b
     }));
     let guide='混战自动切换角色';
@@ -157,9 +162,9 @@ function update(s){
         const pending=s.owners.filter(i=>!s.signed.includes(i));
         guide='待签字 · '+pending.map(i=>names[i]).join('、')
       }else if(Object.keys(s.offers).length<2)guide='用两位货主分别上架一箱';
-      else guide='切到甲选货分账'
-    }else if(s.phase==='封盘')guide='由甲装船';
-    else if(ended)guide='切到甲可重开';
+      else guide='切到船长选货分账'
+    }else if(s.phase==='封盘')guide='由船长装船';
+    else if(ended)guide='切到船长可重开';
     $('guide').textContent=guide
   }
   document.querySelector('.ship > span').textContent=s.phase==='谈判'?'待装货 · 两个货位':s.phase==='抵港'?'已离港 · 两箱到账':s.phase==='流单'?'本船流单':'装卸区 · 已签约';
@@ -168,34 +173,84 @@ function update(s){
   $('yards').replaceChildren(...names.map((n,i)=>{
     const el=node('div','');el.className='yard'+(i===s.seat?' me':'');
     const row=node('div','');row.className='line';
-    const crate=node('span',i===0?'吊车员':cargos[i]);crate.className=i===0?'crane':'box'+(i===1?' red':'');
-    row.append(node('strong',n+(i===s.seat?' · 你':'')),crate);
+    const crate=node('span',cargos[i]);crate.className=i===0?'captain':'box'+(i===1?' red':'');
+    row.append(node('strong',n?n+(i===s.seat?' · 你':''):'空位'),crate);
     const share=node('div','');share.className='share';
     share.append(node('b',''),node('span',''));
     const offer=s.offers[i]!=null?'要价 '+s.offers[i]+' 金':i===0?'选两箱':'未上架';
-    const cards='手牌 '+s.counts[i];
-    const info=ended?'已结算':s.phase==='谈判'?offer+' · '+cards:cards+' 张';
+    const count='手牌 '+s.counts[i];
+    const info=ended?'已结算':s.phase==='谈判'?offer+' · '+count:count+' 张';
     el.append(row, node('small',i>=s.players?'未入座':info),share);return el
   }));
   const total=s.split.reduce((sum,n)=>sum+n,0);
   const entry=s.split.length?[0,...s.owners].map(i=>names[i]+' '+s.split[i]+(s.signed.includes(i)?' ✓':' 待签')).join('　'):'';
-  const effects=[s.tax?'关税 −20%':'',s.thief!=null?names[s.thief]+'独吞':''].filter(Boolean).join(' · ');
+  const effects=[s.tax?'关税 −20%':'',s.thief!=null?names[s.thief]+' 独吞':''].filter(Boolean).join(' · ');
   $('contract').replaceChildren(
-    node('b',total?'协议 '+total+' 金':Object.keys(s.offers).length>=2?'等待甲选货':'等两位货主上架'),
-    node('div',entry||'甲选货，货主确认分账'),
+    node('b',total?'协议 '+total+' 金':Object.keys(s.offers).length>=2?'等待船长选货':'等两位货主上架'),
+    node('div',entry||'船长选货，货主确认分账'),
     node('div',effects)
   );
-  $('log').textContent=s.log.slice(-8).join('\n')||'教学船靠港';
+  $('log').textContent=s.log.join('\n')||'教学船靠港';
   renderActions(s, waiting, ended);
+  renderHand(s, waiting);
   showWallet(s);
 }
 
+function renderHand(s, waiting) {
+  const hand = $('hand');
+  hand.replaceChildren();
+  $('handZone').hidden = waiting;
+  $('personal').classList.toggle('waiting', waiting);
+  if (waiting) return;
+  $('cardCount').textContent = s.hand.length + ' 张';
+  if (!s.hand.length) {
+    const empty = node('span', s.seat === 0 ? '本轮船长没有手牌' : '手牌已用完');
+    empty.className = 'emptyHand';
+    hand.append(empty);
+    return;
+  }
+  for (const name of s.hand) {
+    const {art, effect} = cards[name];
+    const values = s.previews[name];
+    let status = '点击打出';
+    if (s.phase === '谈判') status = '混战时出牌';
+    else if (s.phase !== '混战') status = '已停止出牌';
+    else if (s.turn !== s.seat) status = '等待回合';
+    else if (!values) status = name === '稽查' ? '还没人独吞' : '未签约';
+    else if (touch) status = '点按预览';
+
+    const card = document.createElement('button');
+    card.className = 'card ' + art;
+    card.setAttribute('aria-label', '打出' + name);
+    card.setAttribute('aria-disabled', String(!values));
+    const illustration = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    illustration.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(illustration.namespaceURI, 'use');
+    use.setAttribute('href', '#art-' + art);
+    illustration.append(use);
+    const description = node('span', effect);
+    description.id = 'effect-' + hand.childElementCount;
+    const footer = node('b', status);
+    footer.id = 'status-' + hand.childElementCount;
+    card.setAttribute('aria-describedby', description.id + ' ' + footer.id);
+    card.append(node('strong', name), illustration, description, footer);
+    const preview = values ? {label:name + '后 · 本船预计', values} :
+      {label:name + ' · 暂不可用', note:status};
+    bindPreview(s, card, () => preview, values ? () => act('play', {card:name}) : null);
+    card.addEventListener('click', () => {
+      if (card.classList.contains('armed')) footer.textContent = '再点打出';
+    });
+    card.addEventListener('blur', () => { footer.textContent = status; });
+    hand.append(card);
+  }
+}
+
 function renderActions(s, waiting, ended) {
+  const {names} = s;
   const a = $('actions');
   a.replaceChildren();
   $('instruction').textContent = '';
-  $('hand').textContent = !waiting && !ended && s.hand.length ?
-    '手牌 · ' + s.hand.map(c => c + '　' + help[c]).join('、') : '';
+  $('lastMove').textContent = ['混战','封盘','抵港'].includes(s.phase) ? s.log.at(-1) : '';
   const title = text => { $('actionTitle').textContent = text; };
   function action(text, preview, commit, parent = a) {
     const b = node('button', text);
@@ -212,7 +267,7 @@ function renderActions(s, waiting, ended) {
     const listed = s.offers[s.seat] != null;
     let pricing = a;
     title(chosen ? (s.signed.includes(s.seat) ? '你已签字' : '接受这份分账吗？') :
-      listed ? '已上架，等甲选货' : '这箱货你要拿多少？');
+      listed ? '已上架，等船长选货' : '这箱货你要拿多少？');
     if (chosen) {
       if (!s.signed.includes(s.seat)) {
         action('签下这份协议', {label:'签字后 · 分账待结算'}, () => act('sign'));
@@ -229,7 +284,7 @@ function renderActions(s, waiting, ended) {
     const offer = () => {
       if (!price.validity.valid) return {label:'要价无效', note:'填 0–' + s.offerLimit + ' 的整数'};
       if (chosen) return {label:'改价 ' + price.value + ' 金 · 取消分账', values:zero};
-      return {label:listed ? '改后要价' : '上架要价', quote:price.valueAsNumber, note:'等甲选货'};
+      return {label:listed ? '改后要价' : '上架要价', quote:price.valueAsNumber, note:'等船长选货'};
     };
     pricing.append(field('要价', bindPreview(s, price, offer)), node('small','上限 ' + s.offerLimit + ' 金'));
     action(listed ? '改价' : '上架', offer, () => {
@@ -282,20 +337,11 @@ function renderActions(s, waiting, ended) {
       act('propose', {owners, amounts});
     });
   } else if (s.phase === '混战' && s.seat === s.turn) {
-    title('轮到你了');
+    title(s.hand.some(card => s.previews[card]) ? '轮到你了，出牌还是过牌？' : '轮到你了');
     action('过牌', {label:'过牌后 · 本船预计'}, () => act('pass'));
-    for (const card of s.hand) {
-      const values = s.previews[card];
-      if (!values) {
-        const reason = card === '稽查' ? '没人独吞' : '未被选中';
-        action('打出' + card, {label:'暂不能出牌', note:reason});
-      } else {
-        action('打出' + card, {label:card + '后 · 本船预计', values}, () => act('play', {card}));
-      }
-    }
     if (s.seat === 0 && s.hook == null) {
       for (const target of s.owners) {
-        const label = '挂钩保' + names[target];
+        const label = '挂钩保 ' + names[target];
         action(label, {label:label + ' · 优先分账', values:s.previews['hook:' + target]},
           () => act('hook', {target}));
       }
@@ -307,7 +353,7 @@ function renderActions(s, waiting, ended) {
     title('本船结束');
     action('再开一艘教学船', {label:'重开后 · 钱包归零', values:zero, note:'重新开始'}, () => act('restart'));
   } else {
-    title(ended ? '等甲重开' : '等' + names[s.phase === '混战' ? s.turn : 0] + '行动');
+    title(ended ? '等船长重开' : '等 ' + names[s.phase === '混战' ? s.turn : 0] + ' 行动');
   }
 }
 

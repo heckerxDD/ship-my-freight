@@ -7,6 +7,41 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="art-inspect" viewBox="0 0 100 70">
+    <g stroke="#243f49" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="rotate(-12 43 35)">
+        <path d="M21 9h35l10 10v42H21z" fill="#fff5d8"/>
+        <path d="M56 9v11h10M29 21h15M29 30h22M29 39h25M29 48h10" fill="none"/>
+      </g>
+      <path d="M69 43l17 15q3 8-6 8L63 49Z" fill="#dc7a42"/>
+      <circle cx="54" cy="32" r="21" fill="#f9c453"/>
+      <circle cx="54" cy="32" r="16" fill="#bcece9"/>
+      <path d="M45 32l6 6 12-13" fill="none" stroke-width="4"/>
+    </g>
+  </symbol>
+  <symbol id="art-take" viewBox="0 0 100 70">
+    <g stroke="#522e25" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28 37Q48 9 33 6l14 5 9-7 13 3-10 17q25 12 14 33-7 11-39 6-27-5-6-26Z" fill="#ffbe55"/>
+      <path d="M35 22l24 1m-26 4 28 1M44 13l3 8M57 12l-4 9" fill="none"/>
+      <path d="M48 34l9 11-9 10-9-10Z" fill="#fff1a7"/>
+      <g fill="#ffdc68">
+        <circle cx="74" cy="50" r="12"/><ellipse cx="74" cy="50" rx="6" ry="7"/>
+        <path d="M8 55v6q9 6 20 0v-6Z"/><ellipse cx="18" cy="55" rx="10" ry="4"/>
+      </g>
+    </g>
+  </symbol>
+  <symbol id="art-duty" viewBox="0 0 100 70">
+    <g stroke="#482e54" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 14h51v48l-7-4-7 4-6-4-6 4-6-4-7 4-6-4-6 4Z" fill="#ffefcb"/>
+      <path d="M30 25h27M30 34h13M30 43h10" fill="none"/>
+      <path d="M42 15q0-11-7-11h30q8 0 7 11ZM21 14q0-10 7-10h8" fill="#ffc153"/>
+      <circle cx="66" cy="41" r="21" fill="#ec7959"/>
+      <path d="M58 51l16-20" stroke="#fff5d8" stroke-width="4"/>
+      <g fill="#fff5d8" stroke="none"><circle cx="58" cy="34" r="4"/><circle cx="74" cy="48" r="4"/></g>
+    </g>
+  </symbol>
+</svg>
 <main>
   <header>
     <b>Ship My Freight</b>
@@ -16,12 +51,30 @@
     </nav>
   </header>
   <section id="lobby">
-    <div class="hero"><div class="boatart" aria-hidden="true">▥　▥　▥</div></div>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 300 110" width="300">
+        <circle cx="212" cy="43" r="30" fill="#ffce72"/>
+        <path d="M96 28q8-5 15 2 7-9 16-8M151 14q7-2 11 3 4-5 11-5" stroke="#f9e7c5" stroke-width="3" fill="none"/>
+        <g stroke="#133e38" stroke-width="3" stroke-linejoin="round">
+          <path d="M69 68V40h50v28M76 40V25h15v15" fill="#fff3d1"/>
+          <path d="M74 49h38M89 49v8M100 49v8" stroke-width="6"/>
+          <path d="M125 67V46h41v21M171 67V46h41v21" fill="#ef7953"/>
+          <path d="M135 50v14m10-14v14m10-14v14m26-14v14m10-14v14m10-14v14" opacity=".55"/>
+          <path d="M51 66h144l10-7h43l-23 34H68Z" fill="#214f4b"/>
+          <path d="M61 81h173l-9 12H68Z" fill="#ffb358"/>
+          <circle cx="222" cy="70" r="5" fill="#f6efcf"/>
+        </g>
+        <path d="M27 95h239M83 103h116" stroke="#94d2c3" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
     <h1>Ship My Freight</h1>
     <p>一艘船，两个货位，四个朋友。进房后用语音谈价。</p>
-    <button id="create">创建房间</button>
-    <label>房间码 <input id="code" maxlength="6" autocomplete="off"></label>
-    <button id="join">加入</button>
+    <div class="entry">
+      <label>玩家 ID <input id="playerName" maxlength="12" placeholder="留空自动起名" autocomplete="nickname"></label>
+      <button id="create">创建房间</button>
+      <label>房间码 <input id="code" maxlength="6" autocomplete="off"></label>
+      <button id="join">加入</button>
+    </div>
   </section>
   <div id="desk" hidden>
     <div class="line"><h1 id="title"></h1><span id="identity"></span><span id="hint"></span></div>
@@ -45,7 +98,7 @@
             <path d="m25 11 6 8-6 8-6-8Z" fill="#fff1b0" stroke="none"/>
           </g>
         </svg>
-        <div><span id="walletLabel"></span><div><strong id="balance"></strong> 金</div></div>
+        <div><span id="walletLabel"><span id="walletName"></span>我的钱包</span><div><strong id="balance"></strong> 金</div></div>
       </div>
       <div class="estimate">
         <div class="line">
@@ -55,11 +108,18 @@
         <div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
     </section>
-    <section id="controls" class="panel">
-      <div class="line"><h2 id="actionTitle"></h2><small id="instruction"></small></div>
-      <div id="actions"></div>
-      <small id="hand"></small>
-    </section>
+    <div id="personal">
+      <section id="controls" class="panel">
+        <small id="lastMove"></small>
+        <h2 id="actionTitle"></h2>
+        <div id="actions"></div>
+        <small id="instruction"></small>
+      </section>
+      <section id="handZone" aria-labelledby="handTitle">
+        <h2 id="handTitle">我的手牌 <span id="cardCount"></span></h2>
+        <div id="hand"></div>
+      </section>
+    </div>
     <details><summary>码头记录</summary><p id="log"></p></details>
   </div>
   <p id="error" role="alert"></p>

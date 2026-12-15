@@ -57,15 +57,38 @@ class TableTest(unittest.TestCase):
         with self.assertRaises(HTTPError):self.do(0,'ship')
 
     def test_private_practice_table(self):
-        ticket=self.call(None,'practice')
+        ticket=self.call(None,'practice',name='老罗')
         self.code=ticket['room']
         self.tokens=ticket['tokens']
         self.assertEqual(len(set(self.tokens)),4)
         with self.assertRaises(HTTPError): self.call(None,'join')
-        self.assertEqual(self.call(1,'read')['hand'],['稽查'])
+        view = self.call(1,'read')
+        self.assertEqual(view['hand'],['稽查'])
+        self.assertEqual(view['names'][1], '老罗')
+        self.assertEqual(len(set(view['names'])), 4)
         self.teaching(False)
         self.do(0,'restart')
         self.teaching(True)
+
+    def test_room_player_ids(self):
+        ticket = self.call(None, 'create', name='  Sky_8  ')
+        self.code = ticket['room']
+        self.tokens = [ticket['token']]
+        for bad in ['sKY_8', 'ＳＫＹ_８', '名字' * 7, '换\n行', '<tag>', 123]:
+            with self.subTest(bad=bad), self.assertRaises(HTTPError):
+                self.call(None, 'join', name=bad)
+        self.assertEqual(self.call(0, 'read')['players'], 1)
+        for name in ('桃子', '阿乐', 'Yuki-3'):
+            self.tokens.append(self.call(None, 'join', name=name)['token'])
+        names = ['Sky_8', '桃子', '阿乐', 'Yuki-3']
+        for seat in range(4):
+            self.assertEqual(self.call(seat, 'read')['names'], names)
+        self.teaching(True)
+        log = self.call(2, 'read')['log']
+        self.assertIn('阿乐 打出「独吞」', log)
+        self.assertIn('Sky_8 挂钩保护 桃子', log)
+        self.assertIn('船长 Sky_8 发船，船款到账', log)
+        self.assertEqual(self.do(0, 'restart')['names'], names)
 
     def test_hold_inspection(self):self.teaching(False)
     def test_play_inspection(self):self.teaching(True)

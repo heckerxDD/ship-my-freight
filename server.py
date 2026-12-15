@@ -4,6 +4,7 @@ import secrets
 import sys
 import threading
 import time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -12,6 +13,18 @@ from game import Boat, require
 ROOT=Path(__file__).resolve().parent
 rooms={}
 lock=threading.Lock()
+DEFAULT_NAMES = ('老罗', '小满', '阿森', '海盐')
+
+def player_name(raw, seat, names):
+    require(isinstance(raw, str), '玩家 ID 格式错误')
+    name = unicodedata.normalize('NFKC', raw).strip()
+    if not name:
+        choices = DEFAULT_NAMES[seat:] + DEFAULT_NAMES[:seat]
+        return next(n for n in choices if n not in names)
+    require(len(name) <= 12 and all(c.isalnum() or c in '_-' for c in name),
+            '玩家 ID 最多 12 个字，可用中英文、数字、下划线和短横线')
+    require(name.casefold() not in (n.casefold() for n in names), '房间内已有这个玩家 ID，请换一个')
+    return name
 
 class Room:
     def __init__(self, practice=False):
@@ -70,17 +83,25 @@ class Handler(BaseHTTPRequestHandler):
             code=secrets.token_hex(3).upper()
             while code in rooms: code=secrets.token_hex(3).upper()
             room=Room(practice=(cmd=='practice'))
-            rooms[code]=room
             if room.practice:
+                # The player starts in the red cargo seat. Reserve their ID first.
+                for i in (1, 0, 2, 3):
+                    raw = data.get('name', '') if i == 1 else ''
+                    room.game.names[i] = player_name(raw, i, room.game.names)
                 room.tokens=[secrets.token_urlsafe(24) for _ in range(4)]
+                rooms[code]=room
                 return dict(room=code,tokens=room.tokens[:],seat=1)
-        require(isinstance(code,str) and code in rooms,'找不到房间，请核对房间码')
-        room=rooms[code]
-        room.tick()
+        else:
+            require(isinstance(code,str) and code in rooms,'找不到房间，请核对房间码')
+            room=rooms[code]
+            room.tick()
         if cmd in ('create','join'):
             require(len(room.tokens)<4,'房间已满')
+            seat = len(room.tokens)
+            room.game.names[seat] = player_name(data.get('name', ''), seat, room.game.names)
             token=secrets.token_urlsafe(24)
             room.tokens.append(token)
+            rooms[code]=room
             if len(room.tokens)==4: room.deadline=time.monotonic()+120
             return dict(room=code,token=token)
         token=self.headers.get('Authorization','').removeprefix('Bearer ')
@@ -91,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
             require(data.get('version')==room.version,'桌面已变化，请按最新状态再操作')
             if data.get('action')=='restart':
                 require(seat==0 and room.game.phase in ('抵港','流单'),'当前不能重开')
-                room.game=Boat()
+                room.game=Boat(names=room.game.names[:])
                 if not room.practice:
                     room.deadline=time.monotonic()+120
             else: room.game.act(seat,data)

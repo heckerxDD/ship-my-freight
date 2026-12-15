@@ -2,7 +2,6 @@
 from copy import deepcopy
 from dataclasses import dataclass, field
 
-NAMES = '甲乙丙丁'
 CARGO = ['—', '红箱', '白箱', '白箱']
 VALUES = [0, 20, 10, 10]
 
@@ -13,6 +12,7 @@ def require(ok, message):
 @dataclass
 class Boat:
     phase: str = '谈判'
+    names: list = field(default_factory=lambda: [''] * 4)
     offers: dict = field(default_factory=dict)
     split: list = field(default_factory=list)
     owners: list = field(default_factory=list)
@@ -34,7 +34,7 @@ class Boat:
         kind = data.get('action')
         if self.phase == '谈判':
             if kind in ('offer', 'withdraw'):
-                require(seat != 0, '本船吊车员不供货')
+                require(seat != 0, '船长本轮不供货')
                 if kind == 'offer':
                     amount = data.get('amount')
                     limit = VALUES[seat]
@@ -48,25 +48,26 @@ class Boat:
                     self.forget_contract()
                 return
             if kind == 'propose':
-                require(seat == 0, '请由吊车员拟约')
+                require(seat == 0, '请由船长拟约')
                 owners, amounts = data.get('owners'), data.get('amounts')
                 require(isinstance(owners,list) and len(owners)==2 and all(type(i) is int and i in self.offers for i in owners) and owners[0]!=owners[1], '请选择两位不同的已上架货主')
                 require(isinstance(amounts,list) and len(amounts)==2 and all(type(n) is int and n>=0 for n in amounts),'分账须为非负整数')
                 pay = [0]*4
                 pay[0] = sum(VALUES[i] for i in owners)-sum(amounts)
-                require(pay[0]>=2,'吊车员至少保留 2 金')
+                require(pay[0]>=2,'船长至少保留 2 金')
                 for i,n in zip(owners, amounts): pay[i] = n
                 self.owners, self.split, self.signed = owners[:], pay, [0]
-                self.log.append('甲提交了新的分账协议')
+                self.log.append(f'船长 {self.names[seat]} 提交了新的分账协议')
                 return
             if kind in ('sign','reject'):
                 require(seat in self.owners,'仅入选货主可签约')
                 if kind == 'reject':
                     self.forget_contract()
-                    self.log.append(NAMES[seat]+'退回协议')
+                    self.log.append(f'{self.names[seat]} 退回协议')
                 else:
                     require(seat not in self.signed,'你已经签字')
                     self.signed.append(seat)
+                    self.log.append(f'{self.names[seat]} 签字')
                     if len(self.signed)==3:
                         self.phase='混战'
                         self.log.append('协议签定，两箱进入装卸区')
@@ -75,13 +76,13 @@ class Boat:
             require(self.turn==seat,'请等待自己的行动位')
             if kind=='pass':
                 self.passes+=1
-                self.log.append(NAMES[seat]+'过牌')
+                self.log.append(f'{self.names[seat]} 过牌')
             else:
                 if kind=='hook':
                     target=data.get('target')
                     require(seat==0 and self.hook is None and type(target) is int and target in self.owners,'请选择一只可挂钩的签约箱')
                     self.hook=target
-                    note='挂钩保'+NAMES[target]
+                    note=f'挂钩保护 {self.names[target]}'
                 else:
                     card=data.get('card')
                     require(kind=='play' and card in self.hands[seat],'手中没有这张牌')
@@ -94,8 +95,8 @@ class Boat:
                     elif card=='加征关税':
                         self.tax=True
                     self.hands[seat].remove(card)
-                    note='打出'+card
-                self.log.append(NAMES[seat]+note)
+                    note=f'打出「{card}」'
+                self.log.append(f'{self.names[seat]} {note}')
                 self.acted=True
                 self.passes=0
             self.turn=(seat+1)%4
@@ -105,7 +106,7 @@ class Boat:
         if kind=='ship' and self.phase=='封盘' and seat==0:
             self.payouts=self.forecast()
             self.phase='抵港'
-            self.log.append('货船离港，船款到账')
+            self.log.append(f'船长 {self.names[seat]} 发船，船款到账')
             return
         raise ValueError('当前阶段不能执行这个动作')
 
