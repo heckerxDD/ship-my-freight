@@ -37,7 +37,9 @@ class Boat:
                 require(seat != 0, '本船吊车员不供货')
                 if kind == 'offer':
                     amount = data.get('amount')
-                    require(type(amount) is int and 0 <= amount <= 30, '请填 0 至 30 的整数')
+                    limit = VALUES[seat]
+                    require(type(amount) is int and 0 <= amount <= limit,
+                            f'{CARGO[seat]}要价须为 0 至 {limit} 金的整数')
                     self.offers[seat] = amount
                 else:
                     require(seat in self.offers, '货箱尚未上架')
@@ -121,5 +123,6 @@ class Boat:
 
     def view(self,seat):
         state={k:deepcopy(v) for k,v in vars(self).items() if k!='hands'}
+        state['offerLimit'] = VALUES[seat]
         state.update(forecast=self.forecast(),hand=self.hands[seat][:], counts=list(map(len,self.hands)),seat=seat)
         return state

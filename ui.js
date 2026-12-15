@@ -11,7 +11,15 @@ function savePracticeSeat(seat){
 }
 function node(tag,text){const el=document.createElement(tag);el.textContent=text;return el}
 function btn(text,fn){const el=node('button',text);el.onclick=fn;return el}
-function amt(value){const el=document.createElement('input');el.type='number';el.min=0;el.max=30;el.step=1;el.value=value;return el}
+function amt(value, max = 30){
+  const el = document.createElement('input');
+  el.type = 'number';
+  el.min = 0;
+  el.max = max;
+  el.step = 1;
+  el.value = value;
+  return el;
+}
 function field(label,control){const el=node('label',label);el.append(control);return el}
 async function api(payload,seat=session?.seat){
   const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(session?.tokens?.[seat]||session?.token||'')},body:JSON.stringify({room:session?.room,...payload})});
@@ -103,8 +111,13 @@ function update(s){
   if(waiting){a.append(node('p','本机刷新可回到原座位。'));return}
   a.append(node('p','你的手牌　'+(s.hand.map(c=>c+'（'+help[c]+'）').join('、')||'空')));
   if(s.phase==='谈判' && s.seat!==0){
-    const price=amt(s.offers[s.seat]??(s.seat===1?12:8));
-    a.append(field('我的要价',price),btn('上架 / 改价',()=>act('offer',{amount:price.valueAsNumber})));
+    const price = amt(s.offers[s.seat] ?? (s.seat === 1 ? 12 : 8), s.offerLimit);
+    price.required = true;
+    const limit = node('small', cargos[s.seat] + '最高 ' + s.offerLimit + ' 金');
+    const submit = btn('上架 / 改价', () => {
+      if (price.reportValidity()) act('offer', {amount: price.valueAsNumber});
+    });
+    a.append(field('我的要价', price), limit, submit);
     if(s.offers[s.seat]!=null)a.append(btn('撤货',()=>act('withdraw')));
     if(s.owners.includes(s.seat)){
       if(!s.signed.includes(s.seat))a.append(btn('签下这份协议',()=>act('sign')));

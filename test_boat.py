@@ -69,6 +69,19 @@ class TableTest(unittest.TestCase):
 
     def test_hold_inspection(self):self.teaching(False)
     def test_play_inspection(self):self.teaching(True)
+
+    def test_offer_limit_follows_cargo(self):
+        for seat, limit in [(1, 20), (2, 10), (3, 10)]:
+            with self.subTest(seat=seat):
+                self.assertEqual(self.call(seat, 'read')['offerLimit'], limit)
+                with self.assertRaises(HTTPError):
+                    self.do(seat, 'offer', amount=30)
+                self.assertNotIn(str(seat), self.call(0, 'read')['offers'])
+                self.do(seat, 'offer', amount=limit)
+                with self.assertRaises(HTTPError):
+                    self.do(seat, 'offer', amount=limit + 1)
+                self.assertEqual(self.call(0, 'read')['offers'][str(seat)], limit)
+
     def test_change_contract(self):
         self.do(1,'offer',amount=12)
         self.do(2,'offer',amount=8)
