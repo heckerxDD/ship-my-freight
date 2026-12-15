@@ -70,6 +70,25 @@ class TableTest(unittest.TestCase):
     def test_hold_inspection(self):self.teaching(False)
     def test_play_inspection(self):self.teaching(True)
 
+    def test_private_previews_match_actions_without_changing_the_table(self):
+        self.negotiate()
+        self.do(0, 'pass')
+        self.assertEqual(self.call(1, 'read')['previews'], {})  # 还没有独吞可稽查
+        self.do(1, 'pass')
+        for seat, key, amounts, action in [
+            (2, '独吞', [200, 0, 2800, 0], dict(action='play', card='独吞')),
+            (3, '加征关税', [160, 0, 2240, 0], dict(action='play', card='加征关税')),
+            (0, 'hook:1', [160, 960, 1280, 0], dict(action='hook', target=1)),
+            (1, '稽查', [800, 960, 640, 0], dict(action='play', card='稽查')),
+        ]:
+            before = self.call(seat, 'read')
+            self.assertEqual(before['previews'][key], amounts)
+            self.assertEqual(self.call((seat + 1) % 4, 'read')['previews'], {})
+            again = self.call(seat, 'read')
+            for field in ('version', 'hand', 'forecast', 'log', 'payouts', 'turn'):
+                self.assertEqual(before[field], again[field])
+            self.assertEqual(self.do(seat, **action)['forecast'], amounts)
+
     def test_offer_limit_follows_cargo(self):
         for seat, limit in [(1, 20), (2, 10), (3, 10)]:
             with self.subTest(seat=seat):

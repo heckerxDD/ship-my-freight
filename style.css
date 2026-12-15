@@ -1,5 +1,156 @@
-*{box-sizing:border-box}body{margin:0;background:#eef3ed;color:#17362f;font:16px/1.55 'DM Sans','Microsoft YaHei',sans-serif}main{max-width:960px;margin:auto;padding:16px 24px 48px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{border-bottom:2px solid #28483b;padding:0 0 12px}header b{letter-spacing:.12em}header span,small{color:#526b60}h1{font-size:clamp(26px,5vw,42px);margin:18px 0 4px}h2{font-size:19px;margin:0 0 8px}.sea,.hero{background:repeating-linear-gradient(176deg,#246861 0 26px,#2a7069 27px 29px,#246861 30px 46px);padding:20px;border-bottom:9px solid #a68752;border-radius:12px 12px 0 0}.hero{margin-top:24px;padding:40px}.boatart,.ship{background:#e5deba;color:#25362f;border-left:12px solid #edac4e;border-radius:8px 36px 36px 8px;padding:14px 25px;width:fit-content;min-width:45%;box-shadow:4px 6px 0 #174d48}.boatart{font-size:40px}.ship span{font-size:13px}.ship #slots{display:flex;flex-wrap:wrap;gap:12px;font-weight:700}#yards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.yard,.panel,details{padding:14px;border:1px solid #b6c6b9;border-radius:8px;background:#fffcf2}.yard strong,.yard small{display:block}.yard.me{border:2px solid #367969}.box{display:inline-block;border:2px solid #534c37;background:repeating-linear-gradient(90deg,#e7e1c8 0 8px,#c8c0a3 9px 10px);padding:3px 7px;margin:4px 3px 4px 0;color:#2a2b24;font-weight:600}.box.red{background:repeating-linear-gradient(90deg,#e3a588 0 8px,#ca896f 9px 10px)}.panel,details{margin-top:12px}button,input,select{font:inherit;margin:4px 3px;padding:7px 10px;border:1px solid #889d90;border-radius:5px}input[type=number]{width:5em}input#code{width:8em;text-transform:uppercase}button{background:#215746;color:white;cursor:pointer}button:hover{background:#173f33}label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}#error{color:#922f21;min-height:1.5em}#log{white-space:pre-line}#contract{overflow-wrap:anywhere}@media(max-width:600px){main{padding:12px}#yards{grid-template-columns:1fr 1fr}.ship{width:100%}.panel{padding:10px}}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:#edf3ef;
+  color:#163a34;
+  font:16px/1.5 system-ui,'Microsoft YaHei',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+main { max-width:984px; margin:auto; padding:12px 24px 36px }
+header, .line, #roles:not([hidden]) {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+header { border-bottom:2px solid #27473d; padding-bottom:10px }
+header b { letter-spacing:.075em; font-size:19px }
+small, #identity, #hint, #guide, #back { font-size:14px; color:#49665c }
+#back { background:transparent; border:0 }
+h1 { font-size:clamp(26px,5vw,42px); margin:18px 0 4px }
+#desk h1 { font-size:23px; margin:10px 6px 10px 0 }
+#hint { margin-left:auto; font-weight:bold }
+h2 { font-size:17px; margin:0 }
+#roles { margin-bottom:12px }
+#roleButtons, #actions, #actions > div, .pricing > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+#roleButtons button { background:transparent; color:#215746; padding:5px 10px; font-size:14px }
+#roleButtons button[aria-pressed="true"] { background:#215746; color:#fff }
+#roleButtons button:hover { border-color:#215746 }
+.sea, .hero {
+  background:repeating-linear-gradient(176deg,#246861 0 26px,#2a7069 27px 29px,#246861 30px 46px);
+  padding:16px 24px 20px;
+  border-bottom:8px solid #b4935e;
+  border-radius:12px 12px 0 0;
+}
+.hero { margin-top:24px; padding:40px }
+.sea { display:flex; gap:28px; align-items:center; color:white; flex-wrap:wrap }
+.boatart, .ship {
+  background:#ede6ca;
+  color:#25362f;
+  border-left:12px solid #edac4e;
+  border-radius:8px 38px 38px 8px;
+  padding:10px 18px;
+  width:fit-content;
+  min-width:47%;
+  box-shadow:3px 5px 0 #174d48;
+}
+.boatart { font-size:40px }
+.ship span { font-size:13px }
+#slots { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px }
+#slots b { background:#ded5b3; border:1px dashed #998e66; border-radius:4px; padding:4px 10px; min-width:38%; text-align:center }
+#contract { font-size:14px }
+#contract b { font-size:18px }
+#yards { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 }
+.yard, .panel, details {
+  padding:10px 14px;
+  border:1px solid #c4d1c7;
+  border-radius:9px;
+  background:#fffcf3;
+}
+.yard.me { border-color:#257965; box-shadow:inset 0 0 0 1px #257965; background:#f3fff7 }
+.box, .crane { border:1px solid #b8aa87; background:repeating-linear-gradient(90deg,#f5efd9 0 7px,#e1d9bf 8px 9px); padding:1px 7px; border-radius:3px; font-size:13px; font-weight:600 }
+.box.red { background:repeating-linear-gradient(90deg,#ffc5b0 0 7px,#f7ae92 8px 9px); border-color:#c37454 }
+.crane { background:#ffe3a3; border-color:#c69035 }
+.share { display:flex; align-items:center; justify-content:space-between; margin-top:5px; border-top:1px solid #d8e1d9; padding-top:4px; font-size:19px }
+.share span { padding:2px 6px; border-radius:5px; font-size:14px; font-weight:bold }
+.share[data-tone="gain"] span { background:#c2f1d4; color:#0f6244 }
+.share[data-tone="loss"] span { background:#ffded3; color:#952f20 }
 
-#roleButtons button {background:transparent;color:#215746}
-#roleButtons button[aria-pressed="true"] {background:#215746;color:white}
-#guide {margin:6px 0 0}
+/* The thin white mark stays at the current amount during a preview. */
+#wallet {
+  --accent:#ffda79;
+  background:#133d36;
+  color:white;
+  display:grid;
+  grid-template-columns:29% 1fr;
+  position:sticky;
+  top:0;
+  z-index:1;
+  border-radius:12px 12px 0 0;
+  padding:14px 22px;
+  gap:24px;
+}
+#wallet[data-tone="gain"] { --accent:#71f0af }
+#wallet[data-tone="loss"] { --accent:#ffa08c }
+.cash { display:flex; align-items:center; gap:14px; border-right:1px solid #44685e; color:#ffdb7f }
+#walletLabel, #estimateLabel { display:block; font-size:14px; color:#cce4d9 }
+#wallet strong { font-size:30px; line-height:1.3; vertical-align:baseline }
+.numbers { white-space:nowrap }
+#after { color:var(--accent) }
+#after:not(:empty)::before { content:'→'; display:inline-block; margin:0 12px; color:#bed4cc; font-weight:400 }
+#change { background:#284f47; border-radius:7px; padding:5px 12px; font-weight:700; color:#e2f1eb }
+.preview #change { background:var(--accent); color:#153831 }
+.meter { height:9px; background:#3c6259; position:relative; border-radius:3px; margin-top:5px; display:flex; overflow:hidden }
+.meter i:first-child { width:var(--base); background:#ffcf65 }
+.meter i:nth-child(2) { width:var(--difference); background:var(--accent) }
+.meter i:last-child { position:absolute; height:100%; width:2px; left:var(--mark); background:white }
+.meter:after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(var(--unit) - 2px),#133d36 calc(var(--unit) - 2px) var(--unit)) }
+@media(prefers-reduced-motion:no-preference) {
+  .meter i { transition:width .16s ease-out }
+}
+#controls { border-radius:0 0 12px 12px; padding:14px 20px }
+#actions:not(:empty) { margin-top:10px }
+#hand:not(:empty) { display:block; margin-top:8px }
+button, input, select { font:inherit; padding:7px 10px; border:1px solid #889d90; border-radius:6px }
+input[type=number] { width:4.3em }
+input#code { width:8em; text-transform:uppercase }
+button { background:#215746; color:white; cursor:pointer; touch-action:manipulation }
+button:hover { background:#173f33 }
+button[aria-disabled=true] { cursor:not-allowed; background:#e6e9e5; color:#54665f; border-color:#ccd2cb }
+button.armed, :focus-visible { outline:3px solid #d99420; outline-offset:2px }
+label { display:inline-flex; align-items:center; gap:6px }
+details { margin-top:12px; background:transparent; font-size:14px }
+.pricing { margin:0; border:0; padding:0; color:#49665c }
+.pricing[open] { flex-basis:100% }
+.pricing > div { margin-top:6px; font-size:16px }
+summary { cursor:pointer }
+#error { color:#922f21; min-height:1.5em }
+#log { white-space:pre-line }
+@media(max-width:760px) {
+  main { padding:10px }
+  #roles, #roleButtons { gap:5px }
+  #roleButtons button { font-size:13px; padding:6px }
+  #desk h1 { margin:4px 0; font-size:19px }
+  #desk > .line { margin:5px 0 }
+  .sea { gap:10px; padding:10px 12px }
+  .ship { padding:7px 10px }
+  #slots b { font-size:14px; padding:2px 5px }
+  #yards { grid-template-columns:1fr 1fr; gap:6px; margin:8px 0 }
+  .yard { padding:6px 10px }
+  .share { font-size:16px; margin-top:2px; padding-top:2px }
+  #wallet { grid-template-columns:27% 1fr; gap:10px; padding:10px 12px }
+  .cash svg { display:none }
+  #wallet strong { font-size:22px }
+  #walletLabel, #estimateLabel, #change, small, #identity, #hint, #guide { font-size:12px }
+  #after:not(:empty)::before { margin:0 4px }
+  #change { padding:3px 6px }
+  #controls { padding:10px 12px }
+}
+@media(max-width:530px) {
+  header b { font-size:15px }
+  #back { font-size:12px; padding:4px 0 }
+  .ship { width:100% }
+  #contract { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; font-size:12px }
+  #contract b { font-size:14px }
+  .estimate .line { display:block; position:relative }
+  #change { position:absolute; right:0; bottom:2px; padding:2px 4px }
+  #wallet { grid-template-columns:25% 1fr }
+  #wallet strong { font-size:clamp(16px,5vw,22px) }
+  #actions button { padding:7px 9px }
+  #instruction { font-size:11px }
+}
+@media(max-width:370px) {
+  #change { position:static; width:fit-content }
+  #roleButtons button { padding:4px 3px }
+}

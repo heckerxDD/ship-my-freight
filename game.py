@@ -121,8 +121,28 @@ class Boat:
             pay[self.thief]+=total-sum(pay)
         return pay
 
+    def previews(self, seat):
+        """只试算当前行动者自己的选项，复用出牌校验和结算规则。"""
+        if self.phase != '混战' or self.turn != seat:
+            return {}
+        options = {card: dict(action='play', card=card) for card in self.hands[seat]}
+        if seat == 0 and self.hook is None:
+            for owner in self.owners:
+                options[f'hook:{owner}'] = dict(action='hook', target=owner)
+        results = {}
+        for key, action in options.items():
+            trial = deepcopy(self)
+            try:
+                trial.act(seat, action)
+            except ValueError:
+                continue
+            results[key] = trial.forecast()
+        return results
+
     def view(self,seat):
         state={k:deepcopy(v) for k,v in vars(self).items() if k!='hands'}
         state['offerLimit'] = VALUES[seat]
+        state['cargoValues'] = VALUES.copy()
+        state['previews'] = self.previews(seat)
         state.update(forecast=self.forecast(),hand=self.hands[seat][:], counts=list(map(len,self.hands)),seat=seat)
         return state
